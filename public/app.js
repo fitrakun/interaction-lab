@@ -45,7 +45,7 @@ function show(html, focus = true) {
   }
 }
 
-const button = (text, url, extra = '') => `<a class="button ${extra}" href="${url}">${text} <span aria-hidden="true">↗</span></a>`;
+const button = (text, url, extra = '') => `<a class="button ${extra}" href="${url}">${text}</a>`;
 const ribbon = text => `<p class="ribbon">${text}</p>`;
 const panel = (kicker, title, html, extra = '') => `<section class="flow ${extra}">${ribbon(kicker)}<h1>${title}</h1>${html}</section>`;
 const note = (text, next = '#') => `<div class="bubble">${text}</div>${button('Back to the lab', next, 'outline')}`;
@@ -70,9 +70,9 @@ const fakeData = {
 function home() {
   show(`<section class="hero">
     <div class="hero-copy">
-      ${ribbon('A classroom HCI experiment')}
       <h1>Where would<br>you <em>click?</em></h1>
       <p>Two quick experiments. Predict what people will do, try it yourself, then see where the class actually clicked.</p>
+      <p class="experiment-credit">Experiment from: <strong>Fitra Rahmamuliani, S.T., M.Eng</strong></p>
       <div class="actions">${button('Start the lab', roomValid ? '#lab02' : '#join', 'red')}${button(roomValid ? 'Open campus portal lab' : 'Try a practice run', '#lab03', 'outline')}</div>
     </div>
     <div class="poster" aria-hidden="true">
@@ -82,8 +82,12 @@ function home() {
     </div>
   </section>
   <section class="labs" aria-label="The experiments">
-    <article class="lab-tile"><span class="lab-index">02</span><div><h2>Five-second test</h2><p>What can a screen tell you at a glance?</p></div>${button('Open Lab 02', '#lab02', 'outline')}</article>
-    <article class="lab-tile"><span class="lab-index green">03</span><div><h2>One goal, two interfaces</h2><p>Find an enrollment certificate in a campus portal.</p></div>${button('Open Lab 03', '#lab03', 'outline')}</article>
+    <a class="lab-tile" href="#lab02">
+      <span class="lab-index">Lab 02</span><h2>Five-second test</h2><p>What can a screen tell you at a glance?</p>
+    </a>
+    <a class="lab-tile" href="#lab03">
+      <span class="lab-index">Lab 03</span><h2>One goal, two interfaces</h2><p>Find an enrollment certificate in a campus portal.</p>
+    </a>
   </section>`);
 }
 
@@ -91,7 +95,7 @@ function joinRoom() {
   show(panel('Join the classroom', 'Enter your class code', `
     <p>Use the six-character code on the projector. You can also scan the QR code for your lab.</p>
     <form id="join-form"><label>Class code <input name="code" autocomplete="off" autocapitalize="characters" maxlength="6" pattern="[a-fA-F0-9]{6}" required></label>
-    <p role="alert" class="error"></p><button class="red">Join the room <span aria-hidden="true">→</span></button></form>
+    <p role="alert" class="error"></p><button class="red">Join the room</button></form>
     <p class="minor"><a href="#lab02">Try Lab 02 in practice mode</a></p>`));
   main.querySelector('form').onsubmit = async event => {
     event.preventDefault();
@@ -107,7 +111,7 @@ function joinRoom() {
 function lab02() {
   show(panel('Lab 02 · Five-second test', 'What is this site for?', `
     <p>You’ll see a page briefly. When it disappears, tell us what it offers and what you would do first.</p>
-    <div class="actions"><button class="red" id="glimpse">I’m ready <span aria-hidden="true">→</span></button>
+    <div class="actions"><button class="red" id="glimpse">I’m ready</button>
     ${roomValid ? '' : '<button class="outline" id="untimed">View without a timer</button>'}</div>
     <p class="minor">${roomValid ? 'Classroom room ' + escape(room) : 'Practice mode · responses stay on this device'}</p>`));
   let active = true;
@@ -121,7 +125,7 @@ function lab02() {
     show(`<section class="stimulus">
       <p class="stimulus-brand">Cut Paper Studio</p><div class="studio-art" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="stimulus-copy"><h1>Paper in motion.</h1><p>A weekend poster-making workshop in Bandung.</p>
-      <span class="button">View workshop dates <span aria-hidden="true">↗</span></span></div>
+      <span class="button">View workshop dates</span></div>
       ${timed ? '' : '<button id="answer-now" class="outline">Answer the questions</button>'}
     </section>`);
     if (timed) {
@@ -140,7 +144,7 @@ function impressionForm() {
     <form><label>What did the site offer?<input name="offer" maxlength="140" required></label>
     <label>What would you do first?<input name="next" maxlength="140" required></label>
     <p class="minor">Use a short phrase. Leave out names or personal details.</p>
-    <p role="alert" class="error"></p><button class="red">Save my answers <span aria-hidden="true">→</span></button></form>`));
+    <p role="alert" class="error"></p><button class="red">Save my answers</button></form>`));
   main.querySelector('form').onsubmit = async event => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -176,7 +180,7 @@ function lab03() {
   show(panel('Lab 03 · Campus portal', 'One goal, two interfaces', `
     <div class="bubble"><strong>Your task</strong><p>${task}</p></div>
     <p>${roomValid ? 'Choose a participant and an observer. The observer predicts the first click privately, then hands over the device.' : 'Explore one version of the fictional campus portal. You can also try it with a partner.'}</p>
-    <button id="begin" class="red">${roomValid ? 'Observer, make a prediction' : 'Start practice'} <span aria-hidden="true">→</span></button>
+    <button id="begin" class="red">${roomValid ? 'Observer, make a prediction' : 'Start practice'}</button>
     <p class="minor">${roomValid ? 'Classroom room ' + escape(room) : 'Practice mode · attempts stay on this device'}</p><p role="alert" class="error"></p>`));
   main.querySelector('#begin').onclick = async event => {
     const control = event.currentTarget;
@@ -200,7 +204,7 @@ function predict(attempt) {
     <p>Ask your partner to look away. Pick the destination you expect them to choose, then hand them the device.</p>
     <form><fieldset><legend>Predicted first destination</legend><div class="choices">${order.map(key => `
       <label><input type="radio" name="predicted" value="${key}" required> ${label(key, attempt.variant)}</label>`).join('')}</div></fieldset>
-      <button class="red">Lock prediction <span aria-hidden="true">→</span></button></form>`));
+      <button class="red">Lock prediction</button></form>`));
   main.querySelector('form').onsubmit = event => {
     event.preventDefault();
     ready({ ...attempt, predicted: new FormData(event.currentTarget).get('predicted') });
@@ -210,7 +214,7 @@ function predict(attempt) {
 function ready(attempt) {
   show(panel('Lab 03 · Participant', 'Find your certificate', `
     <p>${task} Work through the portal as you normally would. You can end the attempt if you get stuck.</p>
-    <button id="open-portal" class="red">Open campus portal <span aria-hidden="true">→</span></button>`));
+    <button id="open-portal" class="red">Open campus portal</button>`));
   main.querySelector('button').onclick = () => runAttempt(attempt);
 }
 
@@ -248,7 +252,7 @@ function runAttempt(attempt) {
       <div class="portal"><div class="portal-head"><span class="campus-mark" aria-hidden="true"></span><span>Campus portal</span><small>Classroom prototype</small></div>
         <nav class="portal-nav" aria-label="Campus portal">${order.map(key => `<button data-page="${key}" ${page === key ? 'aria-current="page"' : ''}>${label(key, attempt.variant)}</button>`).join('')}</nav>
         <div class="portal-page"><h1>${heading}</h1><p>${copy}</p>
-        ${page === 'documents' ? '<a class="button campus-download" href="/sample-certificate.txt" download>Download sample certificate <span aria-hidden="true">↓</span></a>' : ''}</div>
+        ${page === 'documents' ? '<a class="button campus-download" href="/sample-certificate.txt" download>Download sample certificate</a>' : ''}</div>
       </div>
       <button class="text-button stop">End attempt</button></section>`);
     main.querySelectorAll('[data-page]').forEach(control => control.onclick = () => {
@@ -273,7 +277,7 @@ function runAttempt(attempt) {
 
 function reflection(attempt) {
   show(panel('Lab 03 · Reflection', attempt.completed ? 'Sample certificate found' : 'Attempt ended', `
-    ${attempt.completed ? '<p><a href="/sample-certificate.txt" download>Download the sample again ↓</a></p>' : ''}
+    ${attempt.completed ? '<p><a href="/sample-certificate.txt" download>Download the sample again</a></p>' : ''}
     <form><label>How easy was it to find the certificate?
       <select name="ease" required><option value="">Choose one</option><option value="1">1 · Very difficult</option>
         <option value="2">2 · Difficult</option><option value="3">3 · Neutral</option>
@@ -281,7 +285,7 @@ function reflection(attempt) {
       <label>What did you expect to find where you first clicked?
       <textarea name="quote" rows="3" maxlength="140" placeholder="Describe what you expected to see"></textarea></label>
       <p class="minor">Leave out names or personal details. The presenter can show an anonymous quote.</p>
-      <p role="alert" class="error"></p><button class="red">Save my observation <span aria-hidden="true">→</span></button>
+      <p role="alert" class="error"></p><button class="red">Save my observation</button>
     </form>`));
   main.querySelector('form').onsubmit = async event => {
     event.preventDefault();
@@ -316,7 +320,7 @@ function classroomLinks(info) {
     const qr = `/api/rooms/${info.code}/qr?url=${encodeURIComponent(target.href)}`;
     return `<div class="share-card">
       <a href="${escape(target.href)}" target="_blank" rel="noopener"><img width="112" height="112" src="${escape(qr)}" alt="QR code for ${title}"></a>
-      <div><h3>${title}</h3><a href="${escape(target.href)}" target="_blank" rel="noopener">Open student link ↗</a></div>
+      <div><h3>${title}</h3><a href="${escape(target.href)}" target="_blank" rel="noopener">Open student link</a></div>
     </div>`;
   };
   return `<details class="share" open><summary>Student links and QR codes · Class code <strong>${info.code}</strong></summary>
@@ -328,7 +332,7 @@ function presenter() {
   if (saved) return dashboard(JSON.parse(saved));
   show(panel('Presenter', 'Open a classroom', `
     <p>Create a room, share the student QR codes, and reveal the group’s results on the projector.</p>
-    <div class="actions"><button id="create-room" class="red">Create a classroom <span aria-hidden="true">↗</span></button>
+    <div class="actions"><button id="create-room" class="red">Create a classroom</button>
     ${button('Preview the example reveal', '#demo', 'outline')}</div><p role="alert" class="error"></p>`));
   main.querySelector('#create-room').onclick = async event => {
     const control = event.currentTarget;
@@ -417,7 +421,7 @@ function dashboard(info) {
     <div class="reveal-actions" role="group" aria-label="Reveal controls">
       <button class="outline" data-reveal="impressions">Reveal Lab 02</button>
       <button class="outline" data-reveal="prediction">Show predictions</button>
-      <button class="red" data-reveal="actual">Reveal actual clicks <span aria-hidden="true">↗</span></button>
+      <button class="red" data-reveal="actual">Reveal actual clicks</button>
     </div>
     <p class="minor projector-status" role="status"></p><div id="results-panel"></div>
   </section>`);
@@ -476,12 +480,16 @@ function printWorksheet() {
   show(panel('Field worksheet', 'Test one design change', `
     <p>Use an interface you know, or work from the campus-portal exercise.</p>
     <ol class="worksheet-list">
-      <li><h2>Observe</h2><p>What did someone actually do or say?</p><textarea rows="2" aria-label="Observation"></textarea></li>
-      <li><h2>Understand</h2><p>What label or cue might explain what happened?</p><textarea rows="2" aria-label="Hypothesis"></textarea></li>
-      <li><h2>Design</h2><p>What one thing would you change?</p><textarea rows="2" aria-label="Design change"></textarea></li>
-      <li><h2>Test again</h2><p>What would you ask a new participant to do, and what would count as success?</p><textarea rows="2" aria-label="Retest plan"></textarea></li>
+      <li><span class="worksheet-mark" lang="ja" aria-hidden="true">観</span><div><h2><label for="observation">Observe</label></h2><p id="observation-tip">What did someone actually do or say?</p>
+        <textarea id="observation" rows="3" aria-describedby="observation-tip" placeholder="Example: Two of three participants clicked My profile first. One said, ‘I thought my certificate would be there.’"></textarea></div></li>
+      <li><span class="worksheet-mark" lang="ja" aria-hidden="true">考</span><div><h2><label for="hypothesis">Understand</label></h2><p id="hypothesis-tip">What label or cue might explain what happened?</p>
+        <textarea id="hypothesis" rows="3" aria-describedby="hypothesis-tip" placeholder="Example: My profile sounds like it might contain personal documents. Student services gave students a less specific clue."></textarea></div></li>
+      <li><span class="worksheet-mark" lang="ja" aria-hidden="true">作</span><div><h2><label for="change">Design</label></h2><p id="change-tip">What one thing would you change?</p>
+        <textarea id="change" rows="3" aria-describedby="change-tip" placeholder="Example: Rename Student services to Certificates. Keep it in the same position."></textarea></div></li>
+      <li><span class="worksheet-mark" lang="ja" aria-hidden="true">試</span><div><h2><label for="retest">Test again</label></h2><p id="retest-tip">What would you ask a new participant to do, and what would count as success?</p>
+        <textarea id="retest" rows="3" aria-describedby="retest-tip" placeholder="Example: Ask new participants to download the same certificate. Compare how often each label gets the correct first click."></textarea></div></li>
     </ol>
-    <button id="print" class="red">Print or save as PDF <span aria-hidden="true">↗</span></button>`, 'worksheet'));
+    <button id="print" class="red">Print or save as PDF</button>`, 'worksheet'));
   main.querySelector('#print').onclick = () => window.print();
 }
 
@@ -499,3 +507,57 @@ document.querySelector('.skip').onclick = event => {
   main.focus();
 };
 route();
+
+const entrance = document.querySelector('#entrance');
+const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+const entranceImage = entrance.querySelector('img');
+const entranceCursor = entrance.querySelector('.entrance-cursor');
+let entranceDeadline;
+let exitDeadline;
+
+function closeEntrance() {
+  clearTimeout(entranceDeadline);
+  clearTimeout(exitDeadline);
+  entrance.close();
+  entrance.classList.remove('playing', 'closing');
+}
+
+function revealLab() {
+  if (!entrance.open || entrance.classList.contains('closing')) return;
+  if (motionPreference.matches) {
+    closeEntrance();
+    return;
+  }
+  entrance.classList.add('closing');
+  clearTimeout(entranceDeadline);
+  exitDeadline = setTimeout(closeEntrance, 760);
+}
+
+function playEntrance() {
+  if (entrance.open) return;
+  entrance.showModal();
+  const play = () => {
+    if (!entrance.open || entrance.classList.contains('closing') || motionPreference.matches) return;
+    entrance.classList.add('playing');
+  };
+  if (!entranceImage.hasAttribute('src')) entranceImage.src = '/nihon-buyo.webp';
+  if (entranceImage.complete) play();
+  else entranceImage.addEventListener('load', play, { once: true });
+  if (!motionPreference.matches) entranceDeadline = setTimeout(revealLab, 3400);
+}
+
+entranceCursor.addEventListener('animationend', revealLab);
+entrance.addEventListener('animationend', event => {
+  if (event.target === entrance) closeEntrance();
+});
+entrance.addEventListener('cancel', event => {
+  event.preventDefault();
+  closeEntrance();
+});
+document.querySelector('#enter-lab').onclick = revealLab;
+document.querySelector('#replay-intro').onclick = playEntrance;
+
+if (!room && pathFor() === 'home' && !motionPreference.matches && !sessionStorage.getItem('lab-entrance-seen')) {
+  sessionStorage.setItem('lab-entrance-seen', 'yes');
+  playEntrance();
+}

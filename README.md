@@ -28,3 +28,5 @@ Room assignments alternate between A and B. The two variants differ only in the 
 SQLite holds the room data under `data/` by default. The site asks for no names or accounts. Keep comments anonymous. The presenter credential is required to read room results. Use a fresh browser profile for a separate concurrent classroom.
 
 Run `npm test` to verify the classroom API.
+
+The optional entrance uses the supplied image of [Ikkō Tanaka’s *Nihon Buyo* (1981)](https://www.moma.org/collection/works/7848/). It plays on the first homepage visit in a browser tab. Replay it from the footer or dismiss it with **Enter the lab** or Escape. Direct student links open their activities immediately, and visitors with reduced motion enabled skip the automatic intro.

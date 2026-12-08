@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3ebd9">
-  <title>Interaction Lab · A classroom HCI experiment</title>
+  <title>Interaction Lab</title>
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
 </head>
@@ -12,9 +12,26 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
     <a class="brand" href="#"><span class="mark" aria-hidden="true"></span> Interaction Lab</a>
-    <nav aria-label="Main navigation"><a href="#worksheet">Worksheet</a><a class="present-link" href="#present">Present <span aria-hidden="true">↗</span></a></nav>
+    <nav aria-label="Main navigation"><a href="#worksheet">Worksheet</a><a class="present-link" href="#present">Present</a></nav>
   </header>
   <main id="main" tabindex="-1"></main>
-  <footer class="site-footer"><span>Interaction Lab</span><span>Observe → Understand → Design → Test again</span></footer>
+  <footer class="site-footer"><span>Interaction Lab</span><span>Observe · Understand · Design · Test again</span><button id="replay-intro" class="text-button">Replay entrance</button></footer>
+  <dialog id="entrance" aria-labelledby="entrance-title">
+    <div class="entrance-inner">
+      <p class="entrance-sign" lang="ja" aria-hidden="true">観察</p>
+      <figure class="entrance-print">
+        <div class="entrance-art">
+          <img width="900" height="1271" fetchpriority="high" alt="A geometric portrait of a Japanese dance performer on Ikkō Tanaka’s Nihon Buyo poster">
+          <span class="entrance-ripple" aria-hidden="true"></span>
+          <span class="entrance-cursor" aria-hidden="true"></span>
+        </div>
+        <figcaption>Ikkō Tanaka · <cite>Nihon Buyo</cite>, 1981</figcaption>
+      </figure>
+      <div class="entrance-caption">
+        <p id="entrance-title">Interaction Lab</p>
+        <button class="red" id="enter-lab">Enter the lab</button>
+      </div>
+    </div>
+  </dialog>
 </body>
 </html>

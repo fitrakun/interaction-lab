@@ -34,6 +34,7 @@ const files = new Map([
   ['/', ['public/index.html', 'text/html; charset=utf-8']],
   ['/app.js', ['public/app.js', 'text/javascript; charset=utf-8']],
   ['/style.css', ['public/style.css', 'text/css; charset=utf-8']],
+  ['/nihon-buyo.webp', ['public/nihon-buyo.webp', 'image/webp']],
   ['/fonts/plex.woff2', ['node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-700-normal.woff2', 'font/woff2']],
   ['/fonts/poppins.woff2', ['node_modules/@fontsource/poppins/files/poppins-latin-400-normal.woff2', 'font/woff2']],
   ['/fonts/poppins-bold.woff2', ['node_modules/@fontsource/poppins/files/poppins-latin-600-normal.woff2', 'font/woff2']],
@@ -67,7 +68,7 @@ async function handle(req, res) {
     const bytes = await readFile(new URL(file, import.meta.url));
     res.setHeader('Content-Type', type);
     if (url.pathname === '/sample-certificate.txt') res.setHeader('Content-Disposition', 'attachment; filename="sample-certificate.txt"');
-    if (type === 'font/woff2') res.setHeader('Cache-Control', 'public, max-age=86400');
+    if (type === 'font/woff2' || type === 'image/webp') res.setHeader('Cache-Control', 'public, max-age=86400');
     return res.end(bytes);
   }
   if (method === 'POST' && url.pathname === '/api/rooms') {
