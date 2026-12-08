@@ -29,4 +29,4 @@ SQLite holds the room data under `data/` by default. The site asks for no names 
 
 Run `npm test` to verify the classroom API.
 
-The optional entrance uses the supplied image of [Ikkō Tanaka’s *Nihon Buyo* (1981)](https://www.moma.org/collection/works/7848/). It plays on the first homepage visit in a browser tab. Replay it from the footer or dismiss it with **Enter the lab** or Escape. Direct student links open their activities immediately, and visitors with reduced motion enabled skip the automatic intro.
+The optional entrance assembles the supplied image of [Ikkō Tanaka’s *Nihon Buyo* (1981)](https://www.moma.org/collection/works/7848/) from 13 moving pieces, ending with the mouth before the poster lifts. It plays on the first homepage visit in a browser tab. Replay it from the footer or dismiss it with **Enter the lab** or Escape. Direct student links open their activities immediately, and visitors with reduced motion enabled skip the automatic intro.

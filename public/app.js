@@ -73,7 +73,7 @@ function home() {
       <h1>Where would<br>you <em>click?</em></h1>
       <p>Two quick experiments. Predict what people will do, try it yourself, then see where the class actually clicked.</p>
       <p class="experiment-credit">Experiment from: <strong>Fitra Rahmamuliani, S.T., M.Eng</strong></p>
-      <div class="actions">${button('Start the lab', roomValid ? '#lab02' : '#join', 'red')}${button(roomValid ? 'Open campus portal lab' : 'Try a practice run', '#lab03', 'outline')}</div>
+      <div class="actions">${button('Start the lab', roomValid ? '#lab02' : '#join', 'red')}${button('Try a practice run', roomValid ? '/#lab03' : '#lab03', 'outline')}</div>
     </div>
     <div class="poster" aria-hidden="true">
       <span class="poster-caption" lang="ja">観察</span><span class="poster-sun"></span><span class="poster-arc"></span>
@@ -84,9 +84,11 @@ function home() {
   <section class="labs" aria-label="The experiments">
     <a class="lab-tile" href="#lab02">
       <span class="lab-index">Lab 02</span><h2>Five-second test</h2><p>What can a screen tell you at a glance?</p>
+      <span class="lab-action">Start Lab 02</span>
     </a>
     <a class="lab-tile" href="#lab03">
       <span class="lab-index">Lab 03</span><h2>One goal, two interfaces</h2><p>Find an enrollment certificate in a campus portal.</p>
+      <span class="lab-action">Start Lab 03</span>
     </a>
   </section>`);
 }
@@ -367,6 +369,8 @@ function dots(amount, type) {
 function clickBoard(variant, tests, reveal) {
   const completed = tests.filter(item => item.completed);
   const withClicks = tests.filter(item => Number.isFinite(item.firstMs));
+  const rated = tests.filter(item => Number.isFinite(item.ease));
+  const ease = rated.length ? (rated.reduce((sum, item) => sum + item.ease, 0) / rated.length).toFixed(1) + ' / 5' : '—';
   const rows = order.map(key => {
     const predicted = tests.filter(item => item.predicted === key).length;
     const actual = tests.filter(item => item.first === key);
@@ -382,8 +386,26 @@ function clickBoard(variant, tests, reveal) {
       <div><dt>Task completed</dt><dd>${rate(completed.length, tests.length)}</dd></div>
       <div><dt>Median first click (${withClicks.length})</dt><dd>${median(withClicks.map(item => item.firstMs))}</dd></div>
       <div><dt>Median completion (${completed.length})</dt><dd>${median(completed.map(item => item.elapsedMs))}</dd></div>
-    </dl>${tests.some(item => !item.first) ? `<p class="minor">${tests.filter(item => !item.first).length} ended before a first click.</p>` : ''}` : ''}
+      <div><dt>Mean ease rating (${rated.length})</dt><dd>${ease}</dd></div>
+      <div><dt>Ended before first click</dt><dd>${tests.filter(item => !item.first).length}</dd></div>
+    </dl>` : ''}
   </article>`;
+}
+
+function attemptDetails(tests) {
+  if (!tests.length) return '';
+  const seconds = ms => Number.isFinite(ms) ? (ms / 1000).toFixed(1) + ' s' : '—';
+  return `<details class="attempt-details">
+    <summary>View individual attempts (${tests.length})</summary>
+    <ol>${tests.map((test, index) => `<li>
+      <h3>Attempt ${index + 1} <span>Portal ${test.variant}</span></h3>
+      <p class="attempt-path"><strong>Path</strong> ${test.path.length ? test.path.map(key => label(key, test.variant)).join(' → ') : 'No destination selected'}</p>
+      <dl><div><dt>Predicted first click</dt><dd>${test.predicted ? label(test.predicted, test.variant) : '—'}</dd></div>
+        <div><dt>Actual first click</dt><dd>${label(test.first, test.variant)}</dd></div>
+        <div><dt>Time to first click</dt><dd>${seconds(test.firstMs)}</dd></div>
+        <div><dt>Outcome</dt><dd>${test.completed ? `Completed · ${seconds(test.elapsedMs)}` : 'Incomplete'}</dd></div>
+        <div><dt>Ease rating</dt><dd>${Number.isFinite(test.ease) ? test.ease + ' / 5' : '—'}</dd></div></dl>
+      ${test.quote ? `<blockquote>“${escape(test.quote)}”</blockquote>` : ''}</li>`).join('')}</ol></details>`;
 }
 
 function comic(tests) {
@@ -394,8 +416,8 @@ function comic(tests) {
   if (!sample) return '';
   const targetIndex = sample.path.indexOf('documents');
   const middle = sample.first === 'documents' ? 'Found the right section immediately'
-    : sample.path.includes('documents') ? `Found ${label('documents', sample.variant)} after ${detour.length || 'the first'} ${detour.length ? 'other stops' : 'click'}`
-      : 'Continued looking for the certificate';
+    : targetIndex > 0 ? `Reached ${label('documents', sample.variant)} on click ${targetIndex + 1}`
+      : sample.path.length > 1 ? 'Continued looking for the certificate' : 'Did not reach the certificate section';
   return `<section class="replay"><div class="replay-head"><h2>Follow one path</h2><span>Anonymous · Portal ${sample.variant}</span></div>
     <ol class="comic">
       <li><span class="comic-shape shape-first" aria-hidden="true"></span><h3>First click</h3><p>${label(sample.first, sample.variant)}</p></li>
@@ -443,9 +465,15 @@ function dashboard(info) {
       outlet.innerHTML = '<div class="projector-wait"><span class="mark" aria-hidden="true"></span><h2>Where will the first click land?</h2><p>Show predictions once your class is ready to compare.</p></div>';
     } else {
       const revealed = step === 'actual';
+      if (!results.attempts.length) {
+        outlet.innerHTML = '<div class="projector-wait"><h2>Waiting for student attempts</h2><p>Results appear after students submit their Lab 03 observations.</p></div>';
+        return;
+      }
+      const detailsWereOpen = outlet.querySelector('.attempt-details')?.open;
       outlet.innerHTML = `<div class="chart-legend"><span><i class="prediction"></i> Predicted first click</span>${revealed ? '<span><i class="actual"></i> Actual first click</span>' : ''}</div>
         <div class="boards">${['A', 'B'].map(variant => clickBoard(variant, results.attempts.filter(item => item.variant === variant), revealed)).join('')}</div>
-        ${revealed ? comic(results.attempts) : ''}`;
+        ${revealed ? comic(results.attempts) + attemptDetails(results.attempts) : ''}`;
+      if (revealed && detailsWereOpen) outlet.querySelector('.attempt-details').open = true;
     }
   }
   root.querySelectorAll('[data-reveal]').forEach(control => control.onclick = () => {
@@ -480,13 +508,13 @@ function printWorksheet() {
   show(panel('Field worksheet', 'Test one design change', `
     <p>Use an interface you know, or work from the campus-portal exercise.</p>
     <ol class="worksheet-list">
-      <li><span class="worksheet-mark" lang="ja" aria-hidden="true">観</span><div><h2><label for="observation">Observe</label></h2><p id="observation-tip">What did someone actually do or say?</p>
+      <li><span class="worksheet-mark" lang="ja" aria-hidden="true">一</span><div><h2><label for="observation">Observe</label></h2><p class="worksheet-japanese" lang="ja">観察</p><p id="observation-tip">What did someone actually do or say?</p>
         <textarea id="observation" rows="3" aria-describedby="observation-tip" placeholder="Example: Two of three participants clicked My profile first. One said, ‘I thought my certificate would be there.’"></textarea></div></li>
-      <li><span class="worksheet-mark" lang="ja" aria-hidden="true">考</span><div><h2><label for="hypothesis">Understand</label></h2><p id="hypothesis-tip">What label or cue might explain what happened?</p>
+      <li><span class="worksheet-mark" lang="ja" aria-hidden="true">二</span><div><h2><label for="hypothesis">Understand</label></h2><p class="worksheet-japanese" lang="ja">理解</p><p id="hypothesis-tip">What label or cue might explain what happened?</p>
         <textarea id="hypothesis" rows="3" aria-describedby="hypothesis-tip" placeholder="Example: My profile sounds like it might contain personal documents. Student services gave students a less specific clue."></textarea></div></li>
-      <li><span class="worksheet-mark" lang="ja" aria-hidden="true">作</span><div><h2><label for="change">Design</label></h2><p id="change-tip">What one thing would you change?</p>
+      <li><span class="worksheet-mark" lang="ja" aria-hidden="true">三</span><div><h2><label for="change">Design</label></h2><p class="worksheet-japanese" lang="ja">設計</p><p id="change-tip">What one thing would you change?</p>
         <textarea id="change" rows="3" aria-describedby="change-tip" placeholder="Example: Rename Student services to Certificates. Keep it in the same position."></textarea></div></li>
-      <li><span class="worksheet-mark" lang="ja" aria-hidden="true">試</span><div><h2><label for="retest">Test again</label></h2><p id="retest-tip">What would you ask a new participant to do, and what would count as success?</p>
+      <li><span class="worksheet-mark" lang="ja" aria-hidden="true">四</span><div><h2><label for="retest">Test again</label></h2><p class="worksheet-japanese" lang="ja">再試行</p><p id="retest-tip">What would you ask a new participant to do, and what would count as success?</p>
         <textarea id="retest" rows="3" aria-describedby="retest-tip" placeholder="Example: Ask new participants to download the same certificate. Compare how often each label gets the correct first click."></textarea></div></li>
     </ol>
     <button id="print" class="red">Print or save as PDF</button>`, 'worksheet'));
@@ -512,6 +540,7 @@ const entrance = document.querySelector('#entrance');
 const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 const entranceImage = entrance.querySelector('img');
 const entranceCursor = entrance.querySelector('.entrance-cursor');
+const entranceMouth = entrance.querySelector('.piece-mouth');
 let entranceDeadline;
 let exitDeadline;
 
@@ -519,7 +548,7 @@ function closeEntrance() {
   clearTimeout(entranceDeadline);
   clearTimeout(exitDeadline);
   entrance.close();
-  entrance.classList.remove('playing', 'closing');
+  entrance.classList.remove('loading', 'playing', 'assembled', 'closing');
 }
 
 function revealLab() {
@@ -535,6 +564,7 @@ function revealLab() {
 
 function playEntrance() {
   if (entrance.open) return;
+  if (!motionPreference.matches) entrance.classList.add('loading');
   entrance.showModal();
   const play = () => {
     if (!entrance.open || entrance.classList.contains('closing') || motionPreference.matches) return;
@@ -543,9 +573,12 @@ function playEntrance() {
   if (!entranceImage.hasAttribute('src')) entranceImage.src = '/nihon-buyo.webp';
   if (entranceImage.complete) play();
   else entranceImage.addEventListener('load', play, { once: true });
-  if (!motionPreference.matches) entranceDeadline = setTimeout(revealLab, 3400);
+  if (!motionPreference.matches) entranceDeadline = setTimeout(revealLab, 4600);
 }
 
+entranceMouth.addEventListener('animationend', () => {
+  if (entrance.open && !entrance.classList.contains('closing')) entrance.classList.add('assembled');
+});
 entranceCursor.addEventListener('animationend', revealLab);
 entrance.addEventListener('animationend', event => {
   if (event.target === entrance) closeEntrance();
@@ -557,7 +590,7 @@ entrance.addEventListener('cancel', event => {
 document.querySelector('#enter-lab').onclick = revealLab;
 document.querySelector('#replay-intro').onclick = playEntrance;
 
-if (!room && pathFor() === 'home' && !motionPreference.matches && !sessionStorage.getItem('lab-entrance-seen')) {
+if (pathFor() === 'home' && !motionPreference.matches && !sessionStorage.getItem('lab-entrance-seen')) {
   sessionStorage.setItem('lab-entrance-seen', 'yes');
   playEntrance();
 }
