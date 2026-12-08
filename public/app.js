@@ -45,7 +45,11 @@ function show(html, focus = true) {
   }
 }
 
-const button = (text, url, extra = '') => `<a class="button ${extra}" href="${url}">${text}</a>`;
+const primaryLabel = text => `<span class="bauhaus-chip" aria-hidden="true"><i></i></span><span>${text}</span>`;
+const button = (text, url, extra = '') => {
+  const label = extra.split(/\s+/).includes('red') ? primaryLabel(text) : text;
+  return `<a class="button ${extra}" href="${url}">${label}</a>`;
+};
 const ribbon = text => `<p class="ribbon">${text}</p>`;
 const panel = (kicker, title, html, extra = '') => `<section class="flow ${extra}">${ribbon(kicker)}<h1>${title}</h1>${html}</section>`;
 const note = (text, next = '#') => `<div class="bubble">${text}</div>${button('Back to the lab', next, 'outline')}`;
@@ -97,7 +101,7 @@ function joinRoom() {
   show(panel('Join the classroom', 'Enter your class code', `
     <p>Use the six-character code on the projector. You can also scan the QR code for your lab.</p>
     <form id="join-form"><label>Class code <input name="code" autocomplete="off" autocapitalize="characters" maxlength="6" pattern="[a-fA-F0-9]{6}" required></label>
-    <p role="alert" class="error"></p><button class="red">Join the room</button></form>
+    <p role="alert" class="error"></p><button class="red">${primaryLabel('Join the room')}</button></form>
     <p class="minor"><a href="#lab02">Try Lab 02 in practice mode</a></p>`));
   main.querySelector('form').onsubmit = async event => {
     event.preventDefault();
@@ -113,7 +117,7 @@ function joinRoom() {
 function lab02() {
   show(panel('Lab 02 · Five-second test', 'What is this site for?', `
     <p>You’ll see a page briefly. When it disappears, tell us what it offers and what you would do first.</p>
-    <div class="actions"><button class="red" id="glimpse">I’m ready</button>
+    <div class="actions"><button class="red" id="glimpse">${primaryLabel('I’m ready')}</button>
     ${roomValid ? '' : '<button class="outline" id="untimed">View without a timer</button>'}</div>
     <p class="minor">${roomValid ? 'Classroom room ' + escape(room) : 'Practice mode · responses stay on this device'}</p>`));
   let active = true;
@@ -146,7 +150,7 @@ function impressionForm() {
     <form><label>What did the site offer?<input name="offer" maxlength="140" required></label>
     <label>What would you do first?<input name="next" maxlength="140" required></label>
     <p class="minor">Use a short phrase. Leave out names or personal details.</p>
-    <p role="alert" class="error"></p><button class="red">Save my answers</button></form>`));
+    <p role="alert" class="error"></p><button class="red">${primaryLabel('Save my answers')}</button></form>`));
   main.querySelector('form').onsubmit = async event => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -182,7 +186,7 @@ function lab03() {
   show(panel('Lab 03 · Campus portal', 'One goal, two interfaces', `
     <div class="bubble"><strong>Your task</strong><p>${task}</p></div>
     <p>${roomValid ? 'Choose a participant and an observer. The observer predicts the first click privately, then hands over the device.' : 'Choose the version you want to practice. You can come back and try the other one.'}</p>
-    ${roomValid ? '<button id="begin" class="red">Observer, make a prediction</button>' : `
+    ${roomValid ? `<button id="begin" class="red">${primaryLabel('Observer, make a prediction')}</button>` : `
       <div class="actions" role="group" aria-label="Practice versions">
         <button class="outline" data-variant="A">Try Portal A</button>
         <button class="outline" data-variant="B">Try Portal B</button>
@@ -212,7 +216,7 @@ function predict(attempt) {
     <p>Ask your partner to look away. Pick the destination you expect them to choose, then hand them the device.</p>
     <form><fieldset><legend>Predicted first destination</legend><div class="choices">${order.map(key => `
       <label><input type="radio" name="predicted" value="${key}" required> ${label(key, attempt.variant)}</label>`).join('')}</div></fieldset>
-      <button class="red">Lock prediction</button></form>`));
+      <button class="red">${primaryLabel('Lock prediction')}</button></form>`));
   main.querySelector('form').onsubmit = event => {
     event.preventDefault();
     ready({ ...attempt, predicted: new FormData(event.currentTarget).get('predicted') });
@@ -222,7 +226,7 @@ function predict(attempt) {
 function ready(attempt) {
   show(panel('Lab 03 · Participant', 'Find your certificate', `
     <p>${task} Work through the portal as you normally would. You can end the attempt if you get stuck.</p>
-    <div class="actions"><button id="open-portal" class="red">Open campus portal</button>
+    <div class="actions"><button id="open-portal" class="red">${primaryLabel('Open campus portal')}</button>
     ${roomValid ? '' : '<button id="choose-portal" class="outline">Choose another portal</button>'}</div>`));
   main.querySelector('#open-portal').onclick = () => runAttempt(attempt);
   if (!roomValid) main.querySelector('#choose-portal').onclick = lab03;
@@ -295,7 +299,7 @@ function reflection(attempt) {
       <label>What did you expect to find where you first clicked?
       <textarea name="quote" rows="3" maxlength="140" placeholder="Describe what you expected to see"></textarea></label>
       <p class="minor">Leave out names or personal details. The presenter can show an anonymous quote.</p>
-      <p role="alert" class="error"></p><button class="red">Save my observation</button>
+      <p role="alert" class="error"></p><button class="red">${primaryLabel('Save my observation')}</button>
     </form>`));
   main.querySelector('form').onsubmit = async event => {
     event.preventDefault();
@@ -344,7 +348,7 @@ function presenter() {
   if (saved) return dashboard(JSON.parse(saved));
   show(panel('Presenter', 'Open a classroom', `
     <p>Create a room, share the student QR codes, and reveal the group’s results on the projector.</p>
-    <div class="actions"><button id="create-room" class="red">Create a classroom</button>
+    <div class="actions"><button id="create-room" class="red">${primaryLabel('Create a classroom')}</button>
     ${button('Preview the example reveal', '#demo', 'outline')}</div><p role="alert" class="error"></p>`));
   main.querySelector('#create-room').onclick = async event => {
     const control = event.currentTarget;
@@ -453,7 +457,7 @@ function dashboard(info) {
     <div class="reveal-actions" role="group" aria-label="Reveal controls">
       <button class="outline" data-reveal="impressions">Reveal Lab 02</button>
       <button class="outline" data-reveal="prediction">Show predictions</button>
-      <button class="red" data-reveal="actual">Reveal actual clicks</button>
+      <button class="red" data-reveal="actual">${primaryLabel('Reveal actual clicks')}</button>
     </div>
     <p class="minor projector-status" role="status"></p><div id="results-panel"></div>
   </section>`);
@@ -527,7 +531,7 @@ function printWorksheet() {
       <li><span class="worksheet-mark" aria-hidden="true">04</span><div><h2><label for="retest">Test again</label></h2><p id="retest-tip">What would you ask a new participant to do, and what would count as success?</p>
         <textarea id="retest" rows="3" aria-describedby="retest-tip" placeholder="Example: Ask new participants to download the same certificate. Compare how often each label gets the correct first click."></textarea></div></li>
     </ol>
-    <button id="print" class="red">Print or save as PDF</button>`, 'worksheet'));
+    <button id="print" class="red">${primaryLabel('Print or save as PDF')}</button>`, 'worksheet'));
   main.querySelector('#print').onclick = () => window.print();
 }
 
