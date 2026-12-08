@@ -86,6 +86,7 @@ button:disabled { opacity:.64; cursor:wait; }
   transform:translate(3px,3px); box-shadow:none;
 }
 .red {
+  --chip-size:44px;
   color:var(--card); background:var(--red);
   padding:0 1rem 0 0;
 }
@@ -94,7 +95,7 @@ button:disabled { opacity:.64; cursor:wait; }
 .red > span:last-child { padding-block:.62rem; }
 .bauhaus-chip {
   align-self:stretch; display:grid; place-items:center; flex:none;
-  width:44px; min-height:44px; background:var(--navy); border-right:2px solid var(--ink);
+  width:var(--chip-size); min-height:44px; background:var(--navy); border-right:2px solid var(--ink);
   transition:background-color 120ms ease;
 }
 .bauhaus-chip i {
@@ -104,13 +105,24 @@ button:disabled { opacity:.64; cursor:wait; }
 .red:hover .bauhaus-chip i { transform:scale(1.18); }
 .red:active .bauhaus-chip { background:var(--ink); }
 .red:active .bauhaus-chip i { transform:scale(.9); }
+.red.navy-sweep { position:relative; isolation:isolate; }
+.red.navy-sweep::after {
+  content:''; position:absolute; z-index:-1; inset:0; inset-inline-start:var(--chip-size);
+  background:var(--navy); pointer-events:none; transform-origin:left center;
+  animation:fill-navy 180ms cubic-bezier(.24,.66,.34,1) both;
+}
+.red.navy-sweep .bauhaus-chip { background:var(--navy); border-right-color:var(--navy); }
+@keyframes fill-navy {
+  from { transform:scaleX(0); }
+  75%,to { transform:scaleX(1); }
+}
 .outline,.text-button {
   color:var(--ink); background:var(--card); padding-inline:.95rem;
 }
 .outline:hover,.text-button:hover { background:#efe6d2; }
 .outline:active,.outline[aria-pressed=true],.text-button:active { background:var(--navy); color:var(--card); }
 .hero .actions a { min-height:51px; }
-.hero .actions .bauhaus-chip { width:47px; }
+.hero .actions .red { --chip-size:47px; }
 .hero .actions .bauhaus-chip i {
   width:11px; height:13px; border-radius:0;
   clip-path:polygon(0 0,100% 50%,0 100%);

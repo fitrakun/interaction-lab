@@ -17,6 +17,7 @@ const order = Object.keys(options);
 const label = (key, variant) => typeof options[key] === 'string' ? options[key] : options[key]?.[variant] || 'No first click';
 const task = 'Download a sample enrollment certificate.';
 const worksheet = 'What did someone do? → What might explain it? → What would you change? → How would you test it again?';
+const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 let cleanup = () => {};
 
 async function api(url, { data, token } = {}) {
@@ -50,6 +51,20 @@ const button = (text, url, extra = '') => {
   const label = extra.split(/\s+/).includes('red') ? primaryLabel(text) : text;
   return `<a class="button ${extra}" href="${url}">${label}</a>`;
 };
+
+function afterNavySweep(control, action) {
+  if (motionPreference.matches) {
+    action();
+    return;
+  }
+  if (control.classList.contains('navy-sweep')) return;
+  control.classList.add('navy-sweep');
+  setTimeout(() => {
+    if (control.isConnected) action();
+    control.classList.remove('navy-sweep');
+  }, 180);
+}
+
 const ribbon = text => `<p class="ribbon">${text}</p>`;
 const panel = (kicker, title, html, extra = '') => `<section class="flow ${extra}">${ribbon(kicker)}<h1>${title}</h1>${html}</section>`;
 const note = (text, next = '#') => `<div class="bubble">${text}</div>${button('Back to the lab', next, 'outline')}`;
@@ -95,6 +110,12 @@ function home() {
       <span class="lab-action">Start Lab 03</span>
     </a>
   </section>`);
+  const start = main.querySelector('.hero .actions .red');
+  start.onclick = event => {
+    if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || motionPreference.matches) return;
+    event.preventDefault();
+    afterNavySweep(start, () => location.assign(start.href));
+  };
 }
 
 function joinRoom() {
@@ -490,11 +511,18 @@ function dashboard(info) {
       if (revealed && detailsWereOpen) outlet.querySelector('.attempt-details').open = true;
     }
   }
+  let selectedControl;
   root.querySelectorAll('[data-reveal]').forEach(control => control.onclick = () => {
+    selectedControl = control;
     const action = control.dataset.reveal;
-    tab = action === 'impressions' ? action : 'clicks';
-    if (tab === 'clicks') step = action;
-    update();
+    const showResults = () => {
+      if (selectedControl !== control) return;
+      tab = action === 'impressions' ? action : 'clicks';
+      if (tab === 'clicks') step = action;
+      update();
+    };
+    if (action === 'actual') afterNavySweep(control, showResults);
+    else showResults();
   });
   update();
   if (demo) return;
@@ -532,7 +560,8 @@ function printWorksheet() {
         <textarea id="retest" rows="3" aria-describedby="retest-tip" placeholder="Example: Ask new participants to download the same certificate. Compare how often each label gets the correct first click."></textarea></div></li>
     </ol>
     <button id="print" class="red">${primaryLabel('Print or save as PDF')}</button>`, 'worksheet'));
-  main.querySelector('#print').onclick = () => window.print();
+  const print = main.querySelector('#print');
+  print.onclick = () => afterNavySweep(print, () => window.print());
 }
 
 function route() {
@@ -551,7 +580,6 @@ document.querySelector('.skip').onclick = event => {
 route();
 
 const entrance = document.querySelector('#entrance');
-const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 const entranceImage = entrance.querySelector('img');
 const entranceCursor = entrance.querySelector('.entrance-cursor');
 const entranceMouth = entrance.querySelector('.piece-mouth');
