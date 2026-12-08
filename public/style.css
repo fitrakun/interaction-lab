@@ -43,6 +43,9 @@ h1:focus,main:focus { outline:none; }
 .site-header nav { display:flex; align-items:center; gap:1.65rem; }
 .site-header nav a { text-decoration:none; font-size:.87rem; font-weight:600; }
 .site-header nav a:hover { text-decoration:underline; text-underline-offset:4px; }
+.site-header a[aria-current=page] {
+  color:var(--red); text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:5px;
+}
 .brand { display:inline-flex; align-items:center; gap:.6rem; text-decoration:none; font:700 1.42rem/1 var(--title); letter-spacing:-.055em; }
 .mark { position:relative; display:inline-block; width:27px; height:27px; flex:none; background:var(--navy); border-radius:100% 0 0 100%; }
 .mark::before { content:''; position:absolute; width:55%; height:55%; right:-2px; top:-3px; border-radius:50%; background:var(--red); }
@@ -551,6 +554,22 @@ legend { margin-bottom:.65rem; font-weight:600; }
     radial-gradient(circle at 25% 44%,var(--pink) 0 20%,transparent 21%);
 }
 .field-wave { width:50%; height:50%; bottom:0; right:0; border-radius:100% 0 0 0; border:clamp(8px,1.6vw,18px) solid var(--navy); border-right:0; border-bottom:0; }
+.toolkit-art { background:var(--navy); }
+.toolkit-moon {
+  top:9%; right:10%; width:24%; aspect-ratio:1; max-width:95px;
+  border-radius:50%; background:var(--red);
+}
+.toolkit-tide {
+  right:0; bottom:0; width:72%; height:49%; border-radius:100% 0 0 0;
+  background:repeating-radial-gradient(ellipse at 100% 100%,var(--blue) 0 8px,transparent 9px 20px);
+}
+.toolkit-fan {
+  left:6%; bottom:9%; width:min(77%,355px); aspect-ratio:1.66; transform:rotate(-10deg);
+  clip-path:polygon(50% 100%,0 32%,8% 20%,19% 10%,33% 3%,50% 0,67% 3%,81% 10%,92% 20%,100% 32%);
+  background:
+    repeating-conic-gradient(from -54deg at 50% 100%,rgb(28 28 26 / .34) 0deg 1deg,transparent 1deg 12deg),
+    conic-gradient(from -55deg at 50% 100%,var(--card) 0deg 35deg,var(--gold) 35deg 72deg,var(--pink) 72deg 110deg,transparent 110deg);
+}
 .toolkit-index { display:flex; flex-wrap:wrap; gap:.35rem 1.4rem; padding:.7rem 0; border-bottom:1px solid var(--ink); }
 .toolkit-index a { display:inline-flex; align-items:center; min-height:44px; color:var(--green); font-size:.86rem; font-weight:600; text-underline-offset:.2em; }
 .toolkit-section { padding:clamp(1.4rem,4vw,3rem) 0; border-bottom:1px solid var(--ink); scroll-margin-top:1rem; }
@@ -588,7 +607,7 @@ legend { margin-bottom:.65rem; font-weight:600; }
   .campus-document { padding:.8rem; }
 }
 @media (max-width:345px) {
-  .site-header nav a[href="#worksheet"] { display:none; }
+  .site-header nav a[href="#worksheet"]:not([aria-current=page]) { display:none; }
 }
 @media print {
   .worksheet .field-art,.worksheet textarea,.worksheet .actions { display:none; }

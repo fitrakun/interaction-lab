@@ -638,11 +638,12 @@ const papers = [
   ['Khosrow Salehzadeh Niksirat et al. · 2022', 'Understanding intergenerational fitness tracking practices: 12 suggestions for design', 'An example of studying the same technology across different users and contexts.', '10.1007/s42486-021-00082-2'],
 ];
 
-const fieldArt = `<div class="field-art" aria-hidden="true"><span class="field-sun"></span><span class="field-torii"></span><span class="field-crane"></span><span class="field-sakura"></span><span class="field-wave"></span></div>`;
+const worksheetArt = `<div class="field-art" aria-hidden="true"><span class="field-sun"></span><span class="field-torii"></span><span class="field-crane"></span><span class="field-sakura"></span><span class="field-wave"></span></div>`;
+const toolkitArt = `<div class="field-art toolkit-art" aria-hidden="true"><span class="toolkit-moon"></span><span class="toolkit-tide"></span><span class="toolkit-fan"></span></div>`;
 
 function toolkit() {
   show(`<section class="toolkit">
-    <header class="field-hero"><div>${ribbon('Interaction Lab')}<h1>Field Toolkit</h1><p>Replay the experiments, audit an interface, and turn one observation into a testable design change.</p></div>${fieldArt}</header>
+    <header class="field-hero"><div>${ribbon('Interaction Lab')}<h1>Field Toolkit</h1><p>Replay the experiments, audit an interface, and turn one observation into a testable design change.</p></div>${toolkitArt}</header>
     <nav class="toolkit-index" aria-label="Field Toolkit sections">
       <a href="#toolkit-replay">Replay</a><a href="#toolkit-audit">Audit</a><a href="#worksheet">Worksheet</a><a href="#toolkit-library">Research</a><a href="#toolkit-challenge">Challenge</a>
     </nav>
@@ -691,7 +692,7 @@ function toolkit() {
 }
 
 function printWorksheet() {
-  show(`<section class="flow worksheet"><header class="field-hero"><div>${ribbon('Field worksheet')}<h1>Test one design change</h1><p>Use the campus portal or choose an interface from your own portfolio.</p><p class="minor">Your notes are saved on this device.</p></div>${fieldArt}</header>
+  show(`<section class="flow worksheet"><header class="field-hero"><div>${ribbon('Field worksheet')}<h1>Test one design change</h1><p>Use the campus portal or choose an interface from your own portfolio.</p><p class="minor">Your notes are saved on this device.</p></div>${worksheetArt}</header>
     <div class="worksheet-setup"><label>Task<textarea id="field-task" rows="2" placeholder="Example: Download an enrollment certificate from the campus portal."></textarea></label>
       <label>Assumption<textarea id="field-assumption" rows="2" placeholder="Example: I expect people to look under Student services first."></textarea></label></div>
     <ol class="worksheet-list">
@@ -724,10 +725,17 @@ function printWorksheet() {
 function route() {
   cleanup();
   cleanup = () => {};
+  const page = pathFor();
+  const headerPage = page.startsWith('toolkit-') ? 'toolkit' : page === 'demo' ? 'present' : page;
+  document.querySelectorAll('.site-header a[href^="#"]').forEach(link => {
+    const target = link.hash.slice(1) || (room ? 'classroom' : 'home');
+    if (target === headerPage) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
   const pages = { home: room ? classroom : home, join: joinRoom, classroom, lab02, lab03, present: presenter, demo: () => dashboard(null), worksheet: printWorksheet,
     toolkit, 'toolkit-replay': toolkit, 'toolkit-audit': toolkit, 'toolkit-library': toolkit, 'toolkit-challenge': toolkit };
-  if (room && !roomValid && ['lab02', 'lab03', 'classroom'].includes(pathFor())) return joinRoom();
-  (Object.hasOwn(pages, pathFor()) ? pages[pathFor()] : home)();
+  if (room && !roomValid && ['lab02', 'lab03', 'classroom'].includes(page)) return joinRoom();
+  (Object.hasOwn(pages, page) ? pages[page] : home)();
 }
 
 window.addEventListener('hashchange', route);
