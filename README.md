@@ -16,10 +16,12 @@ Open `http://localhost:4173`. Set `PORT` if that port is in use. The example rev
 ## Run the classroom
 
 1. Open **Present** and create a classroom. Keep this browser profile for the session. It stores the room’s presenter credential locally.
-2. Share either experiment’s QR code from the presenter view. For phones, open **Present** on a server URL the phones can reach. QR codes built from `localhost` work only on the host machine. For a shared class, run this Node application on an HTTPS host with a persistent disk and set `LAB_DATA_DIR` to the disk’s writable directory.
-3. Lab 02 displays a stimulus for five seconds and collects two short anonymous answers.
+2. Share the classroom code, room QR code, or either activity’s QR code from the presenter view. A code opens a classroom lobby. A direct activity link opens that lab. Students can also paste the room or activity link into the join form. For phones, open **Present** on a server URL the phones can reach. QR codes built from `localhost` work only on the host machine. For a shared class, run this Node application on an HTTPS host with a persistent disk and set `LAB_DATA_DIR` to the disk’s writable directory.
+3. Lab 02 displays the supplied Sweet Tape screenshot for five seconds and collects three short anonymous answers. The presenter can still view earlier responses to the old stimulus.
 4. For Lab 03, a pair uses one device. The observer records a private prediction. The participant then starts the portal and has up to 90 seconds to find the sample certificate.
 5. Reveal predictions, actual first clicks, and the anonymous comic replay. The worksheet is printable and can be saved as PDF through the browser.
+
+The Field Toolkit at `/#toolkit` contains experiment replays, a usability audit checklist, a worksheet, original research DOI links, and a portfolio design challenge. Checklist progress and worksheet drafts are saved in the current browser on the current site. Students can use the toolkit without a room code.
 
 ## Interpreting results
 

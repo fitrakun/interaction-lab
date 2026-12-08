@@ -35,6 +35,12 @@ test('classroom submissions reach only the correct presenter, once', { timeout: 
   const certificate = await get('/sample-certificate.txt');
   assert.match(certificate.headers.get('content-disposition'), /^attachment;/);
   assert.match(await certificate.text(), /fictional document/);
+  const pdf = await get('/sample-certificate.pdf');
+  assert.equal(pdf.headers.get('content-type'), 'application/pdf');
+  assert.match(pdf.headers.get('content-disposition'), /attachment;.*\.pdf/);
+  assert.match(await pdf.text(), /^%PDF-1\.4/);
+  const screenshot = await get('/sweet-tape-study.webp');
+  assert.equal(screenshot.headers.get('content-type'), 'image/webp');
 
   const a = await (await post(room + '/join', {})).json();
   const b = await (await post(room + '/join', {})).json();
@@ -47,8 +53,12 @@ test('classroom submissions reach only the correct presenter, once', { timeout: 
   const impression = { id: 'impression1', offer: 'Poster workshop', next: 'Check dates' };
   assert.equal((await post(room + '/impression', impression)).status, 200);
   assert.equal((await post(room + '/impression', impression)).status, 200);
+  const currentImpression = { id: 'impression2', noticed: 'Yellow roll', offer: 'Craft supplies', next: 'Explore', stimulus: 'sweet-tape' };
+  assert.equal((await post(room + '/impression', currentImpression)).status, 200);
   const results = await (await get(room + '/results', presenter)).json();
-  assert.equal(results.impressions.length, 1);
+  assert.equal(results.impressions.length, 2);
+  assert.ok(results.impressions.some(item => item.noticed === 'Yellow roll' && item.stimulus === 'sweet-tape'));
+  assert.ok(results.impressions.some(item => item.offer === impression.offer && !item.stimulus));
   assert.equal(results.attempts.length, 2);
   assert.equal(results.attempts[0].first, 'profile');
   assert.equal(results.attempts[0].completed, true);

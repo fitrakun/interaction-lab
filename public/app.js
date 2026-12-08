@@ -6,7 +6,7 @@ const endpoint = action => `/api/rooms/${room}${action ? '/' + action : ''}`;
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[c]);
-const pathFor = () => location.hash.slice(1) || 'home';
+const pathFor = () => location.hash.slice(1) || (room ? 'classroom' : 'home');
 const options = {
   home: 'Overview',
   courses: 'My courses',
@@ -16,6 +16,9 @@ const options = {
 const order = Object.keys(options);
 const label = (key, variant) => typeof options[key] === 'string' ? options[key] : options[key]?.[variant] || 'No first click';
 const task = 'Download a sample enrollment certificate.';
+const stimulusImage = '/sweet-tape-study.webp';
+const stimulusAlt = 'Sweet Tape product page showing a large yellow masking tape roll, an Explore callout, examples of craft use, and smaller tape products on an orange background.';
+const certificate = '/sample-certificate.pdf';
 const worksheet = 'What did someone do? → What might explain it? → What would you change? → How would you test it again?';
 const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 let cleanup = () => {};
@@ -71,8 +74,8 @@ const note = (text, next = '#') => `<div class="bubble">${text}</div>${button('B
 const report = (form, error) => { form.querySelector('[role="alert"]').textContent = error.message || 'Please try again.'; };
 const fakeData = {
   impressions: [
-    { offer: 'A weekend workshop about making posters.', next: 'Look for a place to book.' },
-    { offer: 'Maybe a design exhibition?', next: 'Click the date to get details.' },
+    { stimulus: 'sweet-tape', noticed: 'The oversized yellow tape roll', offer: 'Masking tape and craft supplies.', next: 'Try Explore.' },
+    { stimulus: 'sweet-tape', noticed: 'The orange backdrop and craft photos', offer: 'Tape for making and decorating.', next: 'Look at the smaller tape products.' },
   ],
   attempts: [
     { variant: 'A', predicted: 'documents', path: ['profile', 'documents'], first: 'profile', completed: true, firstMs: 2200, elapsedMs: 12600, ease: 3, quote: 'I thought my enrollment details would be under My profile.' },
@@ -92,7 +95,7 @@ function home() {
       <h1>Where would<br>you <em>click?</em></h1>
       <p>Two quick experiments. Predict what people will do, try it yourself, then see where the class actually clicked.</p>
       <p class="experiment-credit">Experiment from: <strong>Fitra Rahmamuliani, S.T., M.Eng</strong></p>
-      <div class="actions">${button('Start the lab', roomValid ? '#lab02' : '#join', 'red')}${button('Try a practice run', roomValid ? '/#lab03' : '#lab03', 'outline')}</div>
+      <div class="actions">${button('Start the lab', roomValid ? '#classroom' : '#join', 'red')}${button('Try a practice run', roomValid ? '/#lab03' : '#lab03', 'outline')}</div>
     </div>
     <div class="poster" aria-hidden="true">
       <span class="poster-caption" lang="ja">観察</span><span class="poster-sun"></span><span class="poster-arc"></span>
@@ -118,43 +121,88 @@ function home() {
   };
 }
 
+function classroomDestination(value) {
+  let code = value.trim().toUpperCase();
+  let stage = 'classroom';
+  if (!/^[A-F0-9]{6}$/.test(code)) {
+    try {
+      const url = new URL(value.trim(), location.origin);
+      code = (url.searchParams.get('room') || '').toUpperCase();
+      if (['#lab02', '#lab03'].includes(url.hash)) stage = url.hash.slice(1);
+    } catch {
+      code = '';
+    }
+  }
+  if (!/^[A-F0-9]{6}$/.test(code)) throw new Error('Enter the six-character class code or paste a classroom link.');
+  return { code, stage };
+}
+
 function joinRoom() {
   show(panel('Join the classroom', 'Enter your class code', `
-    <p>Use the six-character code on the projector. You can also scan the QR code for your lab.</p>
-    <form id="join-form"><label>Class code <input name="code" autocomplete="off" autocapitalize="characters" maxlength="6" pattern="[a-fA-F0-9]{6}" required></label>
+    <p>Enter the six-character code from the projector or paste your classroom link.</p>
+    <form id="join-form"><label>Class code or link <input name="code" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="500" required></label>
     <p role="alert" class="error"></p><button class="red">${primaryLabel('Join the room')}</button></form>
-    <p class="minor"><a href="#lab02">Try Lab 02 in practice mode</a></p>`));
+    <p class="minor"><a href="/#lab02">Try Lab 02 in practice mode</a></p>`));
   main.querySelector('form').onsubmit = async event => {
     event.preventDefault();
     const form = event.currentTarget;
-    const code = new FormData(form).get('code').toUpperCase();
+    const submit = form.querySelector('button');
+    submit.disabled = true;
     try {
+      const { code, stage } = classroomDestination(new FormData(form).get('code'));
       await api('/api/rooms/' + code);
-      location.assign(`/?room=${code}#home`);
-    } catch (error) { report(form, error); }
+      if (form.isConnected) location.assign(`/?room=${code}#${stage}`);
+    } catch (error) {
+      report(form, error);
+      submit.disabled = false;
+    }
   };
 }
 
+async function classroom() {
+  if (!roomValid) return joinRoom();
+  show(panel('Classroom', 'Opening your room', '<p role="status">Checking the class code…</p>'));
+  const opening = main.querySelector('.flow');
+  try {
+    await api(endpoint());
+    if (!opening.isConnected) return;
+    show(panel(`Classroom ${escape(room)}`, 'You joined the classroom', `
+      <p>Open the activity your presenter is running.</p><div class="actions">
+      ${button('Lab 02 · Five-second test', '#lab02', 'red')}
+      ${button('Lab 03 · Campus portal', '#lab03', 'outline')}</div>`));
+  } catch (error) {
+    if (opening.isConnected) show(panel('Classroom', 'Could not open the room', `<p>${escape(error.message)}</p>${button('Try another class code', '#join', 'red')}`));
+  }
+}
+
 function lab02() {
-  show(panel('Lab 02 · Five-second test', 'What is this site for?', `
-    <p>You’ll see a page briefly. When it disappears, tell us what it offers and what you would do first.</p>
+  show(panel('Lab 02 · Five-second test', 'What do you notice first?', `
+    <p>Look at the page for five seconds. When it disappears, tell us what stood out, what the site offers, and where you would go first.</p>
     <div class="actions"><button class="red" id="glimpse">${primaryLabel('I’m ready')}</button>
     ${roomValid ? '' : '<button class="outline" id="untimed">View without a timer</button>'}</div>
-    <p class="minor">${roomValid ? 'Classroom room ' + escape(room) : 'Practice mode · responses stay on this device'}</p>`));
+    <p class="minor">${roomValid ? 'Classroom room ' + escape(room) : 'Practice mode · responses stay on this device'}</p><p role="alert" class="error"></p>`));
+  const image = new Image();
+  image.src = stimulusImage;
+  image.alt = stimulusAlt;
   let active = true;
   let frame;
   let timeout;
   cleanup = () => { active = false; cancelAnimationFrame(frame); clearTimeout(timeout); };
   const reveal = async timed => {
     main.querySelectorAll('button').forEach(control => { control.disabled = true; });
-    await document.fonts.ready;
+    try {
+      await image.decode();
+    } catch {
+      if (!active) return;
+      main.querySelector('[role="alert"]').textContent = 'The screenshot could not load. Try opening this activity again.';
+      return;
+    }
     if (!active) return;
-    show(`<section class="stimulus">
-      <p class="stimulus-brand">Cut Paper Studio</p><div class="studio-art" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="stimulus-copy"><h1>Paper in motion.</h1><p>A weekend poster-making workshop in Bandung.</p>
-      <span class="button">View workshop dates</span></div>
+    show(`<section class="stimulus" aria-label="Website screenshot">
+      <div class="stimulus-frame"></div>
       ${timed ? '' : '<button id="answer-now" class="outline">Answer the questions</button>'}
     </section>`);
+    main.querySelector('.stimulus-frame').append(image);
     if (timed) {
       frame = requestAnimationFrame(() => {
         frame = requestAnimationFrame(() => { timeout = setTimeout(impressionForm, 5000); });
@@ -168,7 +216,8 @@ function lab02() {
 
 function impressionForm() {
   show(panel('Lab 02 · First impression', 'What did you see?', `
-    <form><label>What did the site offer?<input name="offer" maxlength="140" required></label>
+    <form><label>What caught your eye first?<input name="noticed" maxlength="140" required></label>
+    <label>What did the site offer?<input name="offer" maxlength="140" required></label>
     <label>What would you do first?<input name="next" maxlength="140" required></label>
     <p class="minor">Use a short phrase. Leave out names or personal details.</p>
     <p role="alert" class="error"></p><button class="red">${primaryLabel('Save my answers')}</button></form>`));
@@ -183,12 +232,13 @@ function impressionForm() {
         const key = 'impression-' + room;
         const id = sessionStorage.getItem(key) || freshId();
         sessionStorage.setItem(key, id);
-        await api(endpoint('impression'), { data: { ...data, id } });
+        await api(endpoint('impression'), { data: { ...data, id, stimulus: 'sweet-tape' } });
       }
       if (pathFor() === 'lab02') show(panel('Lab 02 · Complete', 'First impression recorded', `
-        <div class="bubble"><strong>What it offered</strong><p>${escape(data.offer)}</p><strong>Your next move</strong><p>${escape(data.next)}</p></div>
-        <p>${roomValid ? 'Watch the projector for the class reveal.' : 'The page offered a poster-making workshop, with workshop dates as its first action.'}</p>
-        ${button('Continue to Lab 03', '#lab03', 'red')}`));
+        <div class="bubble"><strong>What you noticed</strong><p>${escape(data.noticed)}</p><strong>What you expected</strong><p>${escape(data.offer)}</p><strong>Your next move</strong><p>${escape(data.next)}</p></div>
+        <p>${roomValid ? 'Watch the projector for the class reveal.' : 'The large yellow product makes masking tape easy to spot. Now revisit the page and see how quickly you can find the Explore action.'}</p>
+        ${roomValid ? '' : `<details class="study-reveal"><summary>Revisit the screenshot</summary><img src="${stimulusImage}" alt="${stimulusAlt}"><p>Screenshot supplied for the exercise. Original site <a href="https://sweet-tape.com/">Sweet Tape</a>.</p></details>`}
+        <div class="actions">${button('Continue to Lab 03', '#lab03', 'red')}${button('Open Field Toolkit', '#toolkit', 'outline')}</div>`));
     } catch (error) {
       report(form, error);
       submit.disabled = false;
@@ -254,12 +304,30 @@ function ready(attempt) {
 }
 
 const pages = {
-  start: ['Welcome to the campus portal', 'Use the navigation to find student information and university resources.'],
-  home: ['Campus overview', 'Find campus notices and upcoming events here.'],
-  courses: ['My courses', 'View your current courses and semester schedule.'],
-  documents: ['Student documents', 'Get the example document for this classroom activity.'],
-  profile: ['My profile', 'View account preferences and contact information.'],
+  start: ['Your campus at a glance', 'Your schedule and the latest campus announcements.'],
+  home: ['Your campus at a glance', 'Your schedule and the latest campus announcements.'],
+  courses: ['My courses', 'Current schedule · Spring term'],
+  documents: ['Enrollment services', 'Documents issued by the Registrar’s Office.'],
+  profile: ['My profile', 'View your campus account and preferences.'],
 };
+
+const courseSchedule = `<ul class="campus-list"><li><span>Mon · 09:00</span><strong>Interaction Design Studio</strong><small>Design Hall · Room 204</small></li>
+  <li><span>Wed · 10:30</span><strong>Visual Communication</strong><small>Arts Building · Room 112</small></li>
+  <li><span>Thu · 13:00</span><strong>Digital Media Workshop</strong><small>Media Lab · Room 308</small></li></ul>`;
+
+function campusContent(page) {
+  if (page === 'documents') return `<article class="campus-document"><span class="campus-document-icon" aria-hidden="true"></span>
+    <div><h2>Enrollment certificate</h2><p>Confirmation of student enrollment · PDF</p></div>
+    <a class="button campus-download" href="${certificate}" download>Download sample certificate</a></article>`;
+  if (page === 'courses') return `<section class="campus-card"><h2>Weekly schedule</h2>${courseSchedule}</section>`;
+  if (page === 'profile') return `<section class="campus-card"><h2>Campus account</h2><dl class="campus-profile">
+    <div><dt>Student</dt><dd>Demo student</dd></div><div><dt>School</dt><dd>School of Design</dd></div>
+    <div><dt>Term</dt><dd>Spring term</dd></div><div><dt>Campus</dt><dd>Central campus</dd></div></dl></section>`;
+  return `<div class="campus-grid"><section class="campus-card"><h2>Coming up</h2>${courseSchedule}</section>
+    <aside class="campus-card campus-notices"><h2>Campus bulletin</h2><ul class="campus-list">
+      <li><span>Library</span><strong>Extended evening hours</strong><small>The design library stays open until 8 p.m. on weekdays.</small></li>
+      <li><span>Student life</span><strong>Spring exhibition</strong><small>See student work in the Design Hall gallery.</small></li></ul></aside></div>`;
+}
 
 function runAttempt(attempt) {
   let page = 'start';
@@ -284,10 +352,11 @@ function runAttempt(attempt) {
     const [heading, copy] = pages[page];
     show(`<section class="task-shell">
       <div class="mission"><strong>Your task</strong> ${task}</div>
-      <div class="portal"><div class="portal-head"><span class="campus-mark" aria-hidden="true"></span><span>Campus portal</span><small>Classroom prototype</small></div>
-        <nav class="portal-nav" aria-label="Campus portal">${order.map(key => `<button data-page="${key}" ${page === key ? 'aria-current="page"' : ''}>${label(key, attempt.variant)}</button>`).join('')}</nav>
-        <div class="portal-page"><h1>${heading}</h1><p>${copy}</p>
-        ${page === 'documents' ? '<a class="button campus-download" href="/sample-certificate.txt" download>Download sample certificate</a>' : ''}</div>
+      <div class="portal"><div class="portal-head"><span class="campus-mark" aria-hidden="true"></span>
+        <div class="campus-wordmark"><strong>Mizuki University</strong><small>Student portal</small></div><span class="campus-avatar" aria-hidden="true">DS</span></div>
+        <nav class="portal-nav" aria-label="Campus portal">${order.map(key => `<button data-page="${key}" ${key === (page === 'start' ? 'home' : page) ? 'aria-current="page"' : ''}>${label(key, attempt.variant)}</button>`).join('')}</nav>
+        <div class="portal-page"><header class="campus-welcome"><div><h1>${heading}</h1><p>${copy}</p></div><span class="campus-landscape" aria-hidden="true"></span></header>
+        ${campusContent(page)}</div>
       </div>
       <button class="text-button stop">End attempt</button></section>`);
     main.querySelectorAll('[data-page]').forEach(control => control.onclick = () => {
@@ -312,7 +381,7 @@ function runAttempt(attempt) {
 
 function reflection(attempt) {
   show(panel('Lab 03 · Reflection', attempt.completed ? 'Sample certificate found' : 'Attempt ended', `
-    ${attempt.completed ? '<p><a href="/sample-certificate.txt" download>Download the sample again</a></p>' : ''}
+    ${attempt.completed ? `<p><a href="${certificate}" download>Download the sample again</a></p>` : ''}
     <form><label>How easy was it to find the certificate?
       <select name="ease" required><option value="">Choose one</option><option value="1">1 · Very difficult</option>
         <option value="2">2 · Difficult</option><option value="3">3 · Neutral</option>
@@ -347,7 +416,7 @@ function done() {
     <div class="bubble">${worksheet}</div>
     <p>${roomValid ? 'Watch the projector to compare the class’s predictions and actual clicks.' : 'Open the example reveal to see how the projector compares paths and results.'}</p>
     <div class="actions">${button(roomValid ? 'Open the worksheet' : 'See the example reveal', roomValid ? '#worksheet' : '#demo', 'red')}
-    ${roomValid ? '' : '<button id="choose-portal" class="outline">Choose another portal</button>'}</div>`));
+    ${roomValid ? button('Open Field Toolkit', '#toolkit', 'outline') : '<button id="choose-portal" class="outline">Choose another portal</button>'}</div>`));
   if (!roomValid) main.querySelector('#choose-portal').onclick = lab03;
 }
 
@@ -361,7 +430,7 @@ function classroomLinks(info) {
     </div>`;
   };
   return `<details class="share" open><summary>Student links and QR codes · Class code <strong>${info.code}</strong></summary>
-    <div class="share-links">${makeLink('lab02', 'Lab 02 · Five-second test')}${makeLink('lab03', 'Lab 03 · Campus portal')}</div></details>`;
+    <div class="share-links">${makeLink('classroom', 'Join classroom')}${makeLink('lab02', 'Lab 02 · Five-second test')}${makeLink('lab03', 'Lab 03 · Campus portal')}</div></details>`;
 }
 
 function presenter() {
@@ -493,9 +562,14 @@ function dashboard(info) {
       control.setAttribute('aria-pressed', String((action === 'impressions' && tab === action) || (tab === 'clicks' && action === step)));
     });
     if (tab === 'impressions') {
-      outlet.innerHTML = `<section class="first-impressions"><h2>What the class saw in five seconds</h2>${results.impressions.length ?
-        `<div class="impression-cards">${results.impressions.slice(0, 12).map(({ offer, next }) => `<div class="bubble"><strong>${escape(offer)}</strong><p>“${escape(next)}”</p></div>`).join('')}</div>` :
-        '<p>First impressions will appear here as students submit.</p>'}</section>`;
+      const current = results.impressions.filter(item => item.stimulus === 'sweet-tape');
+      const earlier = results.impressions.filter(item => item.stimulus !== 'sweet-tape');
+      const cards = items => `<div class="impression-cards">${items.slice(0, 12).map(({ noticed, offer, next }) => `<div class="bubble"><strong>${escape(noticed || offer)}</strong>${noticed ? `<p>Site purpose · ${escape(offer)}</p>` : ''}<p>First action · “${escape(next)}”</p></div>`).join('')}</div>`;
+      const earlierOpen = outlet.querySelector('.earlier-impressions')?.open;
+      outlet.innerHTML = `<section class="first-impressions"><h2>What the class saw in five seconds</h2>
+        ${current.length ? cards(current) : '<p>Sweet Tape impressions will appear here as students submit.</p>'}
+        ${earlier.length ? `<details class="study-reveal earlier-impressions"${earlierOpen ? ' open' : ''}><summary>Earlier stimulus responses (${earlier.length})</summary>${cards(earlier)}</details>` : ''}
+      </section>`;
     } else if (step === 'waiting') {
       outlet.innerHTML = '<div class="projector-wait"><span class="mark" aria-hidden="true"></span><h2>Where will the first click land?</h2><p>Show predictions once your class is ready to compare.</p></div>';
     } else {
@@ -546,9 +620,80 @@ function dashboard(info) {
   poll();
 }
 
+const auditCriteria = [
+  ['Discoverability', 'Can someone find the first action without coaching?'],
+  ['Feedback', 'Does the interface show what is happening and confirm the outcome?'],
+  ['Clarity', 'Do labels and instructions match the words participants use?'],
+  ['Recovery', 'Can someone back out, undo a mistake, or try again without losing work?'],
+  ['Accessibility', 'Check keyboard access, visible focus, text contrast, labels, and a narrow viewport.'],
+];
+
+const papers = [
+  ['Donald Norman · 1999', 'Affordance, conventions, and design', 'How familiar conventions help people recognize a possible action.', '10.1145/301153.301168'],
+  ['Peter Pirolli and Stuart Card · 1999', 'Information Foraging', 'How people judge whether a label or link is worth following.', '10.1037/0033-295X.106.4.643'],
+  ['Gitte Lindgaard et al. · 2006', 'Attention web designers: You have 50 milliseconds to make a good first impression!', 'Research on rapid visual judgments, a companion to Lab 02.', '10.1080/01449290500330448'],
+  ['Masaaki Kurosu and Kaori Kashimura · 1995', 'Apparent usability vs. inherent usability', 'An early study of visual appearance and perceived ease of use.', '10.1145/223355.223680'],
+  ['Laura Faulkner · 2003', 'Beyond the five-user assumption: Benefits of increased sample sizes in usability testing', 'Why a small convenience sample can reveal issues and still miss others.', '10.3758/BF03195514'],
+  ['Saleema Amershi et al. · 2019', 'Guidelines for Human-AI Interaction', 'Design guidance for uncertainty, feedback, and recovery in AI experiences.', '10.1145/3290605.3300233'],
+  ['Khosrow Salehzadeh Niksirat et al. · 2022', 'Understanding intergenerational fitness tracking practices: 12 suggestions for design', 'An example of studying the same technology across different users and contexts.', '10.1007/s42486-021-00082-2'],
+];
+
+const fieldArt = `<div class="field-art" aria-hidden="true"><span class="field-sun"></span><span class="field-torii"></span><span class="field-crane"></span><span class="field-sakura"></span><span class="field-wave"></span></div>`;
+
+function toolkit() {
+  show(`<section class="toolkit">
+    <header class="field-hero"><div>${ribbon('Interaction Lab')}<h1>Field Toolkit</h1><p>Replay the experiments, audit an interface, and turn one observation into a testable design change.</p></div>${fieldArt}</header>
+    <nav class="toolkit-index" aria-label="Field Toolkit sections">
+      <a href="#toolkit-replay">Replay</a><a href="#toolkit-audit">Audit</a><a href="#worksheet">Worksheet</a><a href="#toolkit-library">Research</a><a href="#toolkit-challenge">Challenge</a>
+    </nav>
+    <section id="toolkit-replay" class="toolkit-section"><h2>Replay the experiments</h2>
+      <div class="toolkit-replays"><article><h3>Lab 02 · First impressions</h3><p>Compare what grabs your attention with how well you understand what the page offers.</p>${button('Replay Lab 02', '/#lab02', 'outline')}</article>
+      <article><h3>Lab 03 · First-click testing</h3><p>Try each portal. Compare how much the two menu labels tell you about the page they lead to.</p>${button('Replay Lab 03', '/#lab03', 'outline')}</article></div>
+    </section>
+    <section id="toolkit-audit" class="toolkit-section"><h2>Usability audit checklist</h2>
+      <p>Choose one task. Tick each item after checking it, and record a concrete example in your worksheet.</p>
+      <fieldset class="audit-checklist"><legend>What you checked</legend>${auditCriteria.map(([name, prompt], index) => `<label><input type="checkbox" data-audit="${index}"><span><strong>${name}</strong><span>${prompt}</span></span></label>`).join('')}</fieldset>
+      <p class="minor" id="audit-progress" role="status"></p>
+    </section>
+    <section class="toolkit-section"><h2>Usability testing worksheet</h2>
+      <p>Record the task, your assumption, what you observed, what it might mean, your recommendation, and your retest plan.</p>${button('Open the worksheet', '#worksheet', 'red')}
+    </section>
+    <section id="toolkit-library" class="toolkit-section"><h2>Research library</h2>
+      <ul class="paper-list">${papers.map(([authors, title, detail, doi]) => `<li><p class="paper-author">${authors}</p><h3>${title}</h3><p>${detail}</p><a href="https://doi.org/${doi}">Original paper · ${doi}</a></li>`).join('')}</ul>
+    </section>
+    <section id="toolkit-challenge" class="toolkit-section"><h2>Design challenge</h2>
+      <p>Pick one interface from your portfolio and one task a real user should be able to complete.</p>
+      <ol class="challenge-steps"><li>Write the task and your prediction before you show the interface.</li><li>Ask someone to try it without coaching. Capture the first action, completion, and one observation.</li><li>Change one label, cue, or step. Retest the same task with a fresh participant.</li></ol>
+      <p><strong>Bring back</strong> a before-and-after screenshot, what you observed, the reason for your change, and one result from the retest.</p>
+      ${button('Start with the worksheet', '#worksheet', 'red')}
+    </section>
+  </section>`);
+  const checks = [...main.querySelectorAll('[data-audit]')];
+  const state = localStorage.getItem('field-audit') || '';
+  const status = main.querySelector('#audit-progress');
+  const progress = () => {
+    const marks = checks.map(item => item.checked ? '1' : '0');
+    status.textContent = `${marks.filter(mark => mark === '1').length} of ${checks.length} checked · saved on this device`;
+    localStorage.setItem('field-audit', marks.join(''));
+  };
+  checks.forEach((item, index) => {
+    item.checked = state[index] === '1';
+    item.onchange = progress;
+  });
+  progress();
+  if (pathFor() !== 'toolkit') {
+    const target = document.getElementById(pathFor());
+    target.scrollIntoView({ block: 'start' });
+    const heading = target.querySelector('h2');
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
+}
+
 function printWorksheet() {
-  show(panel('Field worksheet', 'Test one design change', `
-    <p>Use an interface you know, or work from the campus-portal exercise.</p>
+  show(`<section class="flow worksheet"><header class="field-hero"><div>${ribbon('Field worksheet')}<h1>Test one design change</h1><p>Use the campus portal or choose an interface from your own portfolio.</p><p class="minor">Your notes are saved on this device.</p></div>${fieldArt}</header>
+    <div class="worksheet-setup"><label>Task<textarea id="field-task" rows="2" placeholder="Example: Download an enrollment certificate from the campus portal."></textarea></label>
+      <label>Assumption<textarea id="field-assumption" rows="2" placeholder="Example: I expect people to look under Student services first."></textarea></label></div>
     <ol class="worksheet-list">
       <li><span class="worksheet-mark" aria-hidden="true">01</span><div><h2><label for="observation">Observe</label></h2><p id="observation-tip">What did someone actually do or say?</p>
         <textarea id="observation" rows="3" aria-describedby="observation-tip" placeholder="Example: Two of three participants clicked My profile first. One said, ‘I thought my certificate would be there.’"></textarea></div></li>
@@ -559,7 +704,19 @@ function printWorksheet() {
       <li><span class="worksheet-mark" aria-hidden="true">04</span><div><h2><label for="retest">Test again</label></h2><p id="retest-tip">What would you ask a new participant to do, and what would count as success?</p>
         <textarea id="retest" rows="3" aria-describedby="retest-tip" placeholder="Example: Ask new participants to download the same certificate. Compare how often each label gets the correct first click."></textarea></div></li>
     </ol>
-    <button id="print" class="red">${primaryLabel('Print or save as PDF')}</button>`, 'worksheet'));
+    <div class="actions"><button id="print" class="red">${primaryLabel('Print or save as PDF')}</button>${button('Back to Field Toolkit', '#toolkit', 'outline')}</div></section>`);
+  main.querySelectorAll('textarea').forEach(field => {
+    const key = `worksheet-${field.id}`;
+    const printValue = document.createElement('p');
+    printValue.className = 'worksheet-print-value';
+    field.after(printValue);
+    field.value = localStorage.getItem(key) || '';
+    printValue.textContent = field.value;
+    field.oninput = () => {
+      localStorage.setItem(key, field.value);
+      printValue.textContent = field.value;
+    };
+  });
   const print = main.querySelector('#print');
   print.onclick = () => afterNavySweep(print, () => window.print());
 }
@@ -567,8 +724,9 @@ function printWorksheet() {
 function route() {
   cleanup();
   cleanup = () => {};
-  const pages = { home, join: joinRoom, lab02, lab03, present: presenter, demo: () => dashboard(null), worksheet: printWorksheet };
-  if (room && !roomValid && ['lab02', 'lab03'].includes(pathFor())) return joinRoom();
+  const pages = { home: room ? classroom : home, join: joinRoom, classroom, lab02, lab03, present: presenter, demo: () => dashboard(null), worksheet: printWorksheet,
+    toolkit, 'toolkit-replay': toolkit, 'toolkit-audit': toolkit, 'toolkit-library': toolkit, 'toolkit-challenge': toolkit };
+  if (room && !roomValid && ['lab02', 'lab03', 'classroom'].includes(pathFor())) return joinRoom();
   (Object.hasOwn(pages, pathFor()) ? pages[pathFor()] : home)();
 }
 
