@@ -11,7 +11,7 @@ npm ci
 npm start
 ```
 
-Open `http://localhost:4173`. Set `PORT` if that port is in use. The example reveal at `/#demo` is labeled simulated data. Practice runs opened without a classroom code do not enter a room’s results.
+Open `http://localhost:4173`. Set `PORT` if that port is in use. The example reveal at `/#demo` is labeled simulated data. To test a particular campus portal, open `/#lab03`, select **Try Portal A** or **Try Portal B**, then select **Open campus portal**. Practice runs opened without a classroom code do not enter a room’s results.
 
 ## Run the classroom
 
@@ -29,4 +29,4 @@ SQLite holds the room data under `data/` by default. The site asks for no names 
 
 Run `npm test` to verify the classroom API.
 
-The optional entrance assembles the supplied image of [Ikkō Tanaka’s *Nihon Buyo* (1981)](https://www.moma.org/collection/works/7848/) from 13 moving pieces, ending with the mouth before the poster lifts. It plays on the first homepage visit in a browser tab. Replay it from the footer or dismiss it with **Enter the lab** or Escape. Direct student links open their activities immediately, and visitors with reduced motion enabled skip the automatic intro.
+The optional entrance assembles the supplied image of [Ikkō Tanaka’s *Nihon Buyo* (1981)](https://www.moma.org/collection/works/7848/) from 13 moving pieces, ending with the mouth before the poster lifts. It plays on the first homepage visit in a browser tab. Replay it from the footer or press Escape to dismiss it. Direct student links open their activities immediately, and visitors with reduced motion enabled skip the automatic intro.

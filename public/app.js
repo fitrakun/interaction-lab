@@ -181,19 +181,25 @@ function lab03() {
   if (roomValid && sessionStorage.getItem('completed-' + room)) return done();
   show(panel('Lab 03 · Campus portal', 'One goal, two interfaces', `
     <div class="bubble"><strong>Your task</strong><p>${task}</p></div>
-    <p>${roomValid ? 'Choose a participant and an observer. The observer predicts the first click privately, then hands over the device.' : 'Explore one version of the fictional campus portal. You can also try it with a partner.'}</p>
-    <button id="begin" class="red">${roomValid ? 'Observer, make a prediction' : 'Start practice'}</button>
-    <p class="minor">${roomValid ? 'Classroom room ' + escape(room) : 'Practice mode · attempts stay on this device'}</p><p role="alert" class="error"></p>`));
+    <p>${roomValid ? 'Choose a participant and an observer. The observer predicts the first click privately, then hands over the device.' : 'Choose the version you want to practice. You can come back and try the other one.'}</p>
+    ${roomValid ? '<button id="begin" class="red">Observer, make a prediction</button>' : `
+      <div class="actions" role="group" aria-label="Practice versions">
+        <button class="outline" data-variant="A">Try Portal A</button>
+        <button class="outline" data-variant="B">Try Portal B</button>
+      </div>`}
+    <p class="minor">${roomValid ? 'Classroom room ' + escape(room) : 'Practice mode · results are not submitted to a classroom'}</p><p role="alert" class="error"></p>`));
+  if (!roomValid) {
+    main.querySelectorAll('[data-variant]').forEach(control => {
+      control.onclick = () => ready({ variant: control.dataset.variant });
+    });
+    return;
+  }
   main.querySelector('#begin').onclick = async event => {
     const control = event.currentTarget;
     control.disabled = true;
     try {
-      const attempt = roomValid ? await api(endpoint('join'), { data: {} }) : {
-        id: freshId(), variant: Math.random() < 0.5 ? 'A' : 'B',
-      };
-      if (pathFor() !== 'lab03') return;
-      if (roomValid) predict(attempt);
-      else ready(attempt);
+      const attempt = await api(endpoint('join'), { data: {} });
+      if (pathFor() === 'lab03') predict(attempt);
     } catch (error) {
       if (control.isConnected) main.querySelector('[role="alert"]').textContent = error.message;
       control.disabled = false;
@@ -216,8 +222,10 @@ function predict(attempt) {
 function ready(attempt) {
   show(panel('Lab 03 · Participant', 'Find your certificate', `
     <p>${task} Work through the portal as you normally would. You can end the attempt if you get stuck.</p>
-    <button id="open-portal" class="red">Open campus portal</button>`));
-  main.querySelector('button').onclick = () => runAttempt(attempt);
+    <div class="actions"><button id="open-portal" class="red">Open campus portal</button>
+    ${roomValid ? '' : '<button id="choose-portal" class="outline">Choose another portal</button>'}</div>`));
+  main.querySelector('#open-portal').onclick = () => runAttempt(attempt);
+  if (!roomValid) main.querySelector('#choose-portal').onclick = lab03;
 }
 
 const pages = {
@@ -313,7 +321,9 @@ function done() {
   show(panel('Lab 03 · Complete', 'What would you change?', `
     <div class="bubble">${worksheet}</div>
     <p>${roomValid ? 'Watch the projector to compare the class’s predictions and actual clicks.' : 'Open the example reveal to see how the projector compares paths and results.'}</p>
-    ${button(roomValid ? 'Open the worksheet' : 'See the example reveal', roomValid ? '#worksheet' : '#demo', 'red')}`));
+    <div class="actions">${button(roomValid ? 'Open the worksheet' : 'See the example reveal', roomValid ? '#worksheet' : '#demo', 'red')}
+    ${roomValid ? '' : '<button id="choose-portal" class="outline">Choose another portal</button>'}</div>`));
+  if (!roomValid) main.querySelector('#choose-portal').onclick = lab03;
 }
 
 function classroomLinks(info) {
@@ -508,13 +518,13 @@ function printWorksheet() {
   show(panel('Field worksheet', 'Test one design change', `
     <p>Use an interface you know, or work from the campus-portal exercise.</p>
     <ol class="worksheet-list">
-      <li><span class="worksheet-mark" lang="ja" aria-hidden="true">一</span><div><h2><label for="observation">Observe</label></h2><p class="worksheet-japanese" lang="ja">観察</p><p id="observation-tip">What did someone actually do or say?</p>
+      <li><span class="worksheet-mark" aria-hidden="true">01</span><div><h2><label for="observation">Observe</label></h2><p id="observation-tip">What did someone actually do or say?</p>
         <textarea id="observation" rows="3" aria-describedby="observation-tip" placeholder="Example: Two of three participants clicked My profile first. One said, ‘I thought my certificate would be there.’"></textarea></div></li>
-      <li><span class="worksheet-mark" lang="ja" aria-hidden="true">二</span><div><h2><label for="hypothesis">Understand</label></h2><p class="worksheet-japanese" lang="ja">理解</p><p id="hypothesis-tip">What label or cue might explain what happened?</p>
+      <li><span class="worksheet-mark" aria-hidden="true">02</span><div><h2><label for="hypothesis">Understand</label></h2><p id="hypothesis-tip">What label or cue might explain what happened?</p>
         <textarea id="hypothesis" rows="3" aria-describedby="hypothesis-tip" placeholder="Example: My profile sounds like it might contain personal documents. Student services gave students a less specific clue."></textarea></div></li>
-      <li><span class="worksheet-mark" lang="ja" aria-hidden="true">三</span><div><h2><label for="change">Design</label></h2><p class="worksheet-japanese" lang="ja">設計</p><p id="change-tip">What one thing would you change?</p>
+      <li><span class="worksheet-mark" aria-hidden="true">03</span><div><h2><label for="change">Design</label></h2><p id="change-tip">What one thing would you change?</p>
         <textarea id="change" rows="3" aria-describedby="change-tip" placeholder="Example: Rename Student services to Certificates. Keep it in the same position."></textarea></div></li>
-      <li><span class="worksheet-mark" lang="ja" aria-hidden="true">四</span><div><h2><label for="retest">Test again</label></h2><p class="worksheet-japanese" lang="ja">再試行</p><p id="retest-tip">What would you ask a new participant to do, and what would count as success?</p>
+      <li><span class="worksheet-mark" aria-hidden="true">04</span><div><h2><label for="retest">Test again</label></h2><p id="retest-tip">What would you ask a new participant to do, and what would count as success?</p>
         <textarea id="retest" rows="3" aria-describedby="retest-tip" placeholder="Example: Ask new participants to download the same certificate. Compare how often each label gets the correct first click."></textarea></div></li>
     </ol>
     <button id="print" class="red">Print or save as PDF</button>`, 'worksheet'));
@@ -573,7 +583,7 @@ function playEntrance() {
   if (!entranceImage.hasAttribute('src')) entranceImage.src = '/nihon-buyo.webp';
   if (entranceImage.complete) play();
   else entranceImage.addEventListener('load', play, { once: true });
-  if (!motionPreference.matches) entranceDeadline = setTimeout(revealLab, 4600);
+  entranceDeadline = setTimeout(revealLab, motionPreference.matches ? 2000 : 4600);
 }
 
 entranceMouth.addEventListener('animationend', () => {
@@ -587,7 +597,6 @@ entrance.addEventListener('cancel', event => {
   event.preventDefault();
   closeEntrance();
 });
-document.querySelector('#enter-lab').onclick = revealLab;
 document.querySelector('#replay-intro').onclick = playEntrance;
 
 if (pathFor() === 'home' && !motionPreference.matches && !sessionStorage.getItem('lab-entrance-seen')) {
